@@ -1,6 +1,7 @@
 """Causal ascending-triangle detection and volume-confirmed breakout scanner."""
 from datetime import date, timedelta, datetime
 from zoneinfo import ZoneInfo
+from extension import GICS_11
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -88,7 +89,9 @@ def detect(df, **options):
 def load_symbols():
     from constituent_sources import download_constituents
     roster=download_constituents('United States')
-    return roster[['Ticker','Company','Sector']].drop_duplicates('Ticker')
+    roster=roster[['Ticker','Company','Sector']].drop_duplicates('Ticker').copy()
+    roster['Sector']=roster['Sector'].fillna('').str.strip()
+    return roster
 
 @st.cache_data(ttl=3600,show_spinner=False)
 def load_bars(tickers, days=340):
@@ -125,7 +128,7 @@ def scan(frames,cfg):
                 'Touches':found['touches'],'Higher lows':found['rising_lows'],
                 'Days beneath resistance':found['days_under_resistance'],
                 'Breakout volume / normal':round(found['volume_ratio'],2) if np.isfinite(found['volume_ratio']) else np.nan,
-                'Volume ≥ 10×':found['volume_confirmed'],'Breakout date':found['breakout_date'],
+                'Volume threshold met':found['volume_confirmed'],'Breakout date':found['breakout_date'],
                 'Measured target':round(found['target'],2)})
     return pd.DataFrame(results),findings
 
@@ -141,13 +144,14 @@ def detail_chart(found,ticker):
         fig.add_trace(go.Scatter(x=[d.index[l[0]],d.index[l[-1]]],y=[d.Low.iloc[l[0]],d.Low.iloc[l[-1]]],mode='lines',line=dict(color='#215F9A',width=2),name='Rising support'))
     if found['breakout_i'] is not None:
         i=found['breakout_i'];fig.add_vline(x=d.index[i].timestamp()*1000,line_color='#26a37d',line_dash='dot')
-    fig.update_layout(title=f'{ticker} — {found["status"]}',template='plotly_white',height=530,
+    fig.update_layout(title=f'{ticker} — {found["status"]}',template='plotly_white',paper_bgcolor='#FFFFFF',plot_bgcolor='#FFFFFF',font=dict(color='#17344D'),height=530,
         xaxis_rangeslider_visible=False,margin=dict(l=15,r=15,t=55,b=15),legend=dict(orientation='h'))
     return fig
 
 def page():
-    st.title('Ascending Triangle & Breakout Scanner')
-    st.caption('US S&P 500 constituent universe · completed daily candles · geometry-based pattern matching; not investment advice')
+    st.markdown('<div class="page-kicker">TECHNICAL SIGNALS / UNITED STATES</div>',unsafe_allow_html=True)
+    st.title('Ascending Triangle Scanner')
+    st.caption('S&P 500 constituents · daily OHLCV data · resistance compression and breakout monitoring · research tool, not a trading recommendation')
     st.info('A confirmed high-volume breakout requires at least **10× the average daily volume of the preceding 20 sessions**. Ordinary breakouts are shown separately. Setup scores do not represent success probabilities.')
     c1,c2,c3,c4=st.columns(4)
     with c1: window=st.selectbox('Pattern lookback (sessions)',[60,90,120,180],index=1)
@@ -158,12 +162,27 @@ def page():
     try:roster=load_symbols()
     except Exception as exc:
         st.error(f'Could not load S&P 500 constituents: {exc}. Check data-source access.');return
-    sectors=['All sectors']+sorted(roster.Sector.dropna().unique().tolist())
-    sector=st.selectbox('Sector to scan',sectors)
-    universe=roster if sector=='All sectors' else roster[roster.Sector==sector]
-    limit=st.slider('Maximum stocks per scan (use batches to respect data-provider limits)',25,550,100,25)
-    st.caption(f'{len(universe)} securities in selected universe. Scanning up to {limit}; large scans depend on provider rate limits.')
-    if st.button('Run scanner',type='primary'):
+    st.markdown('<div class="section-label">UNIVERSE FILTERS</div>',unsafe_allow_html=True)
+    st.caption('The sector filter uses the **same 11 GICS categories** as the US Sector Rotation dashboard. Select one or several sectors, or leave all selected.')
+    available=roster[roster.Sector.isin(GICS_11)].copy()
+    excluded=len(roster)-len(available)
+    sector_counts=available.groupby('Sector').Ticker.nunique().to_dict()
+    chosen=st.multiselect('Sector(s) to scan',GICS_11,default=GICS_11,
+                          format_func=lambda name:f'{name}  ·  {sector_counts.get(name,0)}',
+                          key='triangle_sectors')
+    universe=available[available.Sector.isin(chosen)].sort_values(['Sector','Ticker'])
+    f1,f2,f3=st.columns(3)
+    f1.metric('Selected sectors',f'{len(chosen)} / 11')
+    f2.metric('Eligible stocks',str(len(universe)))
+    f3.metric('Breakout volume rule',f'{volume_multiple:g}× avg.')
+    if excluded:st.caption(f'{excluded} roster rows have missing/unrecognized classifications and are excluded from sector-based scans.')
+    limit=st.slider('Maximum stocks per scan',25,550,100,25,help='Limits requests to the historical price provider; an all-S&P scan may require multiple batches.')
+    st.caption(f'{len(universe)} eligible symbols in your selected sectors; up to {min(limit,len(universe))} will be requested. Results use completed US trading days.')
+    if not chosen:st.warning('Choose at least one sector to run the scan.');return
+    scan_key=(tuple(sorted(chosen)),int(limit),int(window),float(tolerance),int(min_touches),float(volume_multiple))
+    if st.session_state.get('pattern_scan_key')!=scan_key:
+        st.session_state.pop('pattern_scan',None)
+    if st.button('Scan selected sectors',type='primary',use_container_width=True):
         symbols=universe.Ticker.head(limit).tolist();frames={}
         bar=st.progress(0)
         for j in range(0,len(symbols),25):
@@ -172,19 +191,25 @@ def page():
             except Exception as exc:st.warning(f'Batch {j//25+1} unavailable: {exc}')
             bar.progress(min(1,(j+len(chunk))/max(len(symbols),1)))
         report,found=scan(frames,cfg)
+        sector_by_symbol=universe.set_index('Ticker').Sector.to_dict()
+        if not report.empty:
+            report.insert(1,'Sector',report.Ticker.map(sector_by_symbol))
         st.session_state['pattern_scan']=(report,found,tuple(symbols),len(frames))
+        st.session_state['pattern_scan_key']=scan_key
     if 'pattern_scan' not in st.session_state:
         st.caption('Select a universe and click Run scanner. No sample results are fabricated.');return
     report,found,requested,downloaded=st.session_state['pattern_scan']
     st.caption(f'Last scan: {downloaded}/{len(requested)} symbols with sufficient downloaded data. Results may be incomplete if feeds were unavailable.')
-    if report.empty:st.warning('No matching patterns found in the successfully scanned prices.');return
+    if report.empty:st.warning('No matching patterns found among the successfully downloaded price histories.');return
+    st.markdown('<div class="section-label">PATTERN RANKINGS</div>',unsafe_allow_html=True)
     status=st.multiselect('Show pattern status',sorted(report.Status.unique()),default=sorted(report.Status.unique()))
     min_score=st.slider('Minimum pattern-quality score',0,100,60)
     filtered=report[(report.Status.isin(status))&(report['Quality score']>=min_score)].sort_values('Quality score',ascending=False)
-    st.dataframe(filtered,hide_index=True,use_container_width=True)
+    st.dataframe(filtered,hide_index=True,use_container_width=True,column_config={'Quality score':st.column_config.ProgressColumn('Pattern quality',min_value=0,max_value=100,format='%.0f'), 'Distance (%)':st.column_config.NumberColumn('Distance from resistance (%)',format='%.2f'), 'Breakout volume / normal':st.column_config.NumberColumn('Relative volume (×)',format='%.1f')})
     st.download_button('Export scan CSV',filtered.to_csv(index=False),file_name='ascending_triangle_scan.csv',mime='text/csv')
     if filtered.empty:return
-    choice=st.selectbox('Inspect annotated chart',filtered.Ticker.tolist())
+    st.markdown('<div class="section-label">CHART INSPECTION</div>',unsafe_allow_html=True)
+    choice=st.selectbox('Inspect annotated chart',filtered.Ticker.tolist(),format_func=lambda t: f'{t}  ·  {universe.set_index("Ticker").Company.to_dict().get(t,t)}')
     st.plotly_chart(detail_chart(found[choice],choice),use_container_width=True)
     x=found[choice]
     st.caption(f'Resistance {x["resistance"]:.2f}; measured-move target {x["target"]:.2f} (illustrative, not a forecast); breakout {x["breakout_date"] or "not detected"}; volume ratio {x["volume_ratio"]:.2f}×' if np.isfinite(x['volume_ratio']) else f'Resistance {x["resistance"]:.2f}; breakout not detected; measured-move target {x["target"]:.2f}.')

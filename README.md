@@ -149,3 +149,10 @@ Use **Page → Ascending Triangle Scanner** in the sidebar. This page is indepen
 Defaults: 90 trading-session pattern window, 3-bar confirmed swing pivots, 3 resistance touches within 2.5%, 0.5% close above resistance, 2-day breakout confirmation, 5-day false-breakout window, and **10× breakout-day volume compared with the 20 *preceding* daily sessions**. The volume requirement applies to the detected breakout day, not to a later retest. Stocks breaking out on lower volume are labeled separately.
 
 The pattern-quality score measures geometry only; it is **not** a win rate or profit probability. A measured-move target is a geometric illustration, not a forecast. The scan is **manual/on-demand**, not an always-on alerting service. Coverage failures are shown with counts; no fabricated securities or results are inserted. Intraday price/volume data are not used. The scan can take time or be rate-limited; for full S&P 500 coverage select a maximum ≥ current roster size and ensure provider access. No external orders or trades are made.
+
+
+## Design B Pro and sector-synced scanner
+
+The Ascending Triangle Scanner now uses the exact 11 GICS sectors defined in `extension.GICS_11` for the US rotation dashboard. The multiselect supports a single sector, multiple sectors, or all sectors; available constituent counts show beside each sector. Missing/unknown roster classifications are excluded and reported. Scan results include the GICS sector, and previous scan results are cleared whenever the universe or parameters change. Default breakout volume remains 10× the prior 20-session average.
+
+The upgraded design applies a consistent light theme across all existing pages: improved sidebar, modern hero panels, responsive market tiles, typography, KPI cards, tables and chart surfaces. Website data sources, calculation semantics and existing import paths remain unchanged.

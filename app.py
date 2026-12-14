@@ -108,7 +108,8 @@ market_strip()
 st.caption('Daily price charts · Weekly rotation signals · US / Europe / Mainland China · Region-local ETF pricing')
 with st.sidebar:
     st.markdown('<div class="brand-sidebar">◈ GLOBAL <span>MARKETS</span></div>',unsafe_allow_html=True)
-    st.header('Data & settings')
+    st.markdown('<div class="sidebar-caption">MARKET INTELLIGENCE WORKSPACE</div>',unsafe_allow_html=True)
+    st.markdown('<div class="sidebar-section">MARKET & DATA</div>',unsafe_allow_html=True)
     region=st.selectbox('Market',list(REGIONS),index=0)
     cfg=REGIONS[region]
     sector_map=cfg['sectors']; benchmark=cfg['benchmark']; currency=cfg['currency']; sub_map=cfg['subsectors']
@@ -129,7 +130,9 @@ with st.sidebar:
     benchmark=cfg['benchmark']
     source=st.radio('Source',['Yahoo Finance (online)','Upload daily CSV (offline)'],index=1 if (region=='Europe' and eu_mode.startswith('Official')) or (region.startswith('China') and cn_mode.startswith('CSI 300 GICS')) else 0)
     upload=st.file_uploader('CSV: Date,Ticker,Close',type='csv') if source.startswith('Upload') else None
-    page=st.radio('Page',['Global heatmap','Market overview','Sector history','Weekly rotation','Subsector explorer','Company Explorer','Ascending Triangle Scanner','Sector data catalog','Methodology'])
+    st.markdown('<div class="sidebar-section">EXPLORE</div>',unsafe_allow_html=True)
+    page=st.radio('Page',['Global heatmap','Market overview','Sector history','Weekly rotation','Subsector explorer','Company Explorer','Ascending Triangle Scanner','Sector data catalog','Methodology'],
+                  format_func=lambda x: {'Global heatmap':'◫   Global heatmap','Market overview':'◈   Market overview','Sector history':'⌁   Sector history','Weekly rotation':'↗   Weekly rotation','Subsector explorer':'▦   Subsector explorer','Company Explorer':'⌕   Company Explorer','Ascending Triangle Scanner':'△   Ascending Triangle Scanner','Sector data catalog':'▤   Sector data catalog','Methodology':'◉   Methodology'}[x])
     mapping_file=st.file_uploader('Optional: sector mapping CSV',type='csv',key='mapping')
     try:
         catalog=read_catalog(mapping_file)

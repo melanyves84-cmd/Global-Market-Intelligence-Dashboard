@@ -75,6 +75,37 @@ html,body,[class*="css"],.stApp {font-family:'DM Sans',Arial,sans-serif!importan
 .data-status .dot {background:#279978;width:7px;height:7px;border-radius:50%;}
 @media(max-width:800px) {.market-strip{grid-template-columns:1fr;}.hero{padding:21px;}.hero .headline{font-size:1.72rem;}[data-testid="stAppViewContainer"] > .main .block-container{padding:1.1rem 1rem 3rem;}}
 footer {visibility:hidden;}
+
+/* Design B Pro: refined editorial dashboard, responsive controls and navigation. */
+:root {--ui-blue:#215F9A;--ui-dark:#122C45;--ui-subtle:#607994;--ui-line:#E1E9F3;}
+.stApp {background:#F7F9FD;}
+[data-testid="stHeader"] {background:rgba(247,249,253,.85);backdrop-filter:blur(16px);}
+[data-testid="stSidebar"] {box-shadow:4px 0 25px rgba(27,65,112,.025);}
+.brand-sidebar {background:linear-gradient(125deg,#215F9A,#277CB5);color:white; padding:16px 13px;border-radius:14px;letter-spacing:-.04em;box-shadow:0 10px 24px rgba(33,95,154,.16);margin:7px 0 6px;}
+.brand-sidebar span {color:#DCEEFF;}
+.sidebar-caption {font-size:.67rem;font-weight:700;letter-spacing:.11em;color:#8195A9;margin:6px 0 22px;}
+.sidebar-section {font-size:.65rem;letter-spacing:.14em;font-weight:800;color:#7B91AA;margin-top:18px;margin-bottom:8px;}
+.page-kicker {display:inline-flex;font-size:.69rem;font-weight:800;letter-spacing:.14em;color:#215F9A;background:#EAF3FC;padding:7px 12px;border-radius:30px;margin:9px 0 6px;}
+.section-label {font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#215F9A;margin-top:22px;margin-bottom:6px;}
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {gap:4px;}
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label {padding:8px 9px;border-radius:11px;}
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {background:#EAF3FC;border:1px solid #D0E3F8;}
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) p {color:#215F9A;font-weight:800;}
+.hero {background:linear-gradient(114deg,#FFFFFF 16%,#EDF6FF 75%,#DDEEFE 100%);border-radius:24px;padding:31px 35px;box-shadow:0 14px 40px rgba(33,95,154,.065);}
+.market-tile {border-radius:18px;padding:18px 22px;border-color:#DEEAF5;transition:transform .18s ease, box-shadow .18s ease;}
+.market-tile:hover {transform:translateY(-2px);box-shadow:0 12px 26px rgba(24,62,107,.09);}
+[data-testid="stMetric"] {border-radius:18px;}
+[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;}
+[data-testid="stButton"] button[kind="primary"] {box-shadow:0 7px 18px rgba(33,95,154,.16);}
+[data-testid="stPlotlyChart"] {background:#fff;border-radius:18px;}
+[data-testid="stDataFrame"] {background:#fff;}
+@media (max-width:900px){
+ [data-testid="stAppViewContainer"] > .main .block-container{padding:1rem .85rem 3rem;}
+ .hero {padding:23px 20px;} .hero .headline {font-size:1.55rem;}
+ .market-strip{grid-template-columns:repeat(1,minmax(0,1fr));}
+ [data-testid="stMetric"] {padding:12px;}
+}
+
 </style>
 """
 
